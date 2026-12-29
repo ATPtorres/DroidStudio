@@ -11,6 +11,9 @@ on:
       - ".github/workflows/windows-build.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: windows-latest
@@ -24,3 +27,12 @@ jobs:
         run: dotnet restore windows/MicroPC.Studio/MicroPC.Studio.csproj
       - name: Build Release x64
         run: dotnet build windows/MicroPC.Studio/MicroPC.Studio.csproj -c Release -r win-x64 --no-restore
+      - name: Publish portable app
+        run: dotnet publish windows/MicroPC.Studio/MicroPC.Studio.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/MicroPC_Studio
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicroPC_Studio-Windows-x64
+          path: artifacts/MicroPC_Studio/**
+          if-no-files-found: error
+          retention-days: 14
