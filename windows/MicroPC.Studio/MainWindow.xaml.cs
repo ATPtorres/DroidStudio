@@ -8,7 +8,6 @@ namespace MicroPC.Studio;
 public partial class MainWindow : Window
 {
     private UsbAudioReceiver? _receiver;
-    private CancellationTokenSource? _cancel;
     private int _selectedOutputDevice;
     private bool _loadingDevices;
 
@@ -60,7 +59,6 @@ public partial class MainWindow : Window
         }
 
         SetConnecting(true);
-        _cancel = new CancellationTokenSource();
         var receiver = new UsbAudioReceiver(pin, _selectedOutputDevice,
             message => Dispatcher.Invoke(() => SetStatus(message)),
             config => Dispatcher.Invoke(() =>
@@ -77,25 +75,19 @@ public partial class MainWindow : Window
                 EngineStatus.Text = "MOTOR DE AUDIO ACTIVO";
                 OutputStatus.Text = "Audio en tiempo real dirigido al dispositivo seleccionado.";
             }),
-            (level, peak, dropped) => Dispatcher.Invoke(() =>
+            (level, peak, dropped, lost, latency) => Dispatcher.Invoke(() =>
             {
                 LevelText.Text = $"Nivel {level:0.0} dBFS · Pico {peak:0.0} dBFS";
                 LevelBar.Value = Math.Clamp(level + 60, 0, 60);
                 DroppedText.Text = dropped.ToString();
+                LossText.Text = lost.ToString();
+                LatencyText.Text = latency >= 0 ? $"{latency:0} ms*" : "Calculando…";
             }));
         _receiver = receiver;
 
         try
         {
-            await Task.Run(() => receiver.Run(), _cancel.Token);
-            SetStatus("Conexión finalizada.");
-        }
-        catch (OperationCanceledException)
-        {
-            SetStatus("Desconectado.");
-        }
-        catch (Exception) when (_cancel?.IsCancellationRequested == true)
-        {
+            await Task.Run(receiver.Run);
             SetStatus("Desconectado.");
         }
         catch (Exception ex)
@@ -107,8 +99,6 @@ public partial class MainWindow : Window
         {
             receiver.Dispose();
             _receiver = null;
-            _cancel.Dispose();
-            _cancel = null;
             SetConnecting(false);
             RateText.Text = "—";
             FormatText.Text = "—";
@@ -116,14 +106,15 @@ public partial class MainWindow : Window
             EngineStatus.Text = "MOTOR DE AUDIO INACTIVO";
             LevelText.Text = "Sin señal";
             LevelBar.Value = 0;
+            LatencyText.Text = "—";
         }
     }
 
     private void DisconnectButton_Click(object sender, RoutedEventArgs e)
     {
-        _receiver?.Dispose();
-        _cancel?.Cancel();
-        SetStatus("Cerrando conexión…");
+        _receiver?.RequestStop();
+        DisconnectButton.IsEnabled = false;
+        SetStatus("Solicitando cierre ordenado…");
     }
 
     private void SetConnecting(bool connecting)
@@ -137,17 +128,21 @@ public partial class MainWindow : Window
             StatusDot.Fill = new SolidColorBrush(Color.FromRgb(146, 150, 160));
             StatusBadge.Text = "DESCONECTADO";
             ConnectionTitle.Text = "Ningún teléfono conectado";
+            ConnectionDetails.Text = "Conecta el teléfono por USB y vuelve a intentarlo.";
         }
     }
 
     private void SetStatus(string message)
     {
         ConnectionTitle.Text = message;
-        StatusBadge.Text = message.Contains("Recibiendo", StringComparison.OrdinalIgnoreCase)
-            ? "AUDIO ACTIVO" : message.Contains("autenticado", StringComparison.OrdinalIgnoreCase)
-                ? "AUTENTICADO" : "CONECTANDO";
-        StatusDot.Fill = message.Contains("Recibiendo", StringComparison.OrdinalIgnoreCase)
+        bool active = message.Contains("Recibiendo", StringComparison.OrdinalIgnoreCase);
+        bool disconnected = message.Contains("Desconectado", StringComparison.OrdinalIgnoreCase);
+        StatusBadge.Text = active ? "AUDIO ACTIVO" :
+            message.Contains("autenticado", StringComparison.OrdinalIgnoreCase) ? "AUTENTICADO" :
+            disconnected ? "DESCONECTADO" : "CONECTANDO";
+        StatusDot.Fill = active
             ? new SolidColorBrush(Color.FromRgb(34, 197, 94))
+            : disconnected ? new SolidColorBrush(Color.FromRgb(146, 150, 160))
             : new SolidColorBrush(Color.FromRgb(234, 179, 8));
         ConnectionDetails.Text = message;
     }
