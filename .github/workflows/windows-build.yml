@@ -23,6 +23,8 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Verify SDK
+        run: dotnet --info
       - name: Restore
         run: dotnet restore windows/MicroPC.Studio/MicroPC.Studio.csproj -r win-x64
       - name: Build Release x64
