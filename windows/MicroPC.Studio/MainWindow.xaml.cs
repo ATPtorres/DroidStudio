@@ -94,6 +94,10 @@ public partial class MainWindow : Window
         {
             SetStatus("Desconectado.");
         }
+        catch (Exception) when (_cancel?.IsCancellationRequested == true)
+        {
+            SetStatus("Desconectado.");
+        }
         catch (Exception ex)
         {
             SetStatus("Error de conexión.");
