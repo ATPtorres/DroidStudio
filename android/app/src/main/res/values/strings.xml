@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MicroPC Studio</string>
+    <string name="subtitle">Micrófono profesional para tu PC</string>
+
+    <!-- Estado -->
+    <string name="status_disconnected">Desconectado</string>
+    <string name="status_waiting_usb">Esperando conexión USB</string>
+    <string name="status_waiting_bt">Esperando conexión Bluetooth</string>
+    <string name="status_connecting">Autenticando…</string>
+    <string name="status_connected">Conectado</string>
+    <string name="status_streaming">Transmitiendo</string>
+    <string name="status_reconnecting">Esperando reconexión</string>
+    <string name="status_blocked">Conexión bloqueada</string>
+
+    <!-- Botones -->
+    <string name="btn_usb">CONECTAR POR USB</string>
+    <string name="btn_bt">CONECTAR POR BLUETOOTH</string>
+    <string name="btn_arm">ACTIVAR MICRÓFONO</string>
+    <string name="btn_stop">DETENER</string>
+
+    <!-- Nivel -->
+    <string name="label_input_level">Nivel de entrada</string>
+    <string name="chip_ok">SIN SATURACIÓN</string>
+    <string name="chip_clip">SATURADO</string>
+    <string name="chip_voice">VOZ</string>
+    <string name="chip_silence">SILENCIO</string>
+    <string name="chip_gain_off">GANANCIA 0 dB</string>
+
+    <!-- Info -->
+    <string name="label_connection">Conexión</string>
+    <string name="label_quality">Calidad de audio</string>
+    <string name="label_sample_rate">Frecuencia de muestreo</string>
+    <string name="label_latency">Latencia estimada</string>
+    <string name="label_buffer">Búfer</string>
+    <string name="label_bitrate">Tasa de bits</string>
+    <string name="label_loss">Pérdidas</string>
+    <string name="value_none">—</string>
+    <string name="value_disconnected">Desconectada</string>
+
+    <!-- Modos -->
+    <string name="mode_title">Modo de uso</string>
+    <string name="mode_normal">MODO NORMAL</string>
+    <string name="mode_studio">MODO STUDIO</string>
+    <string name="mode_normal_desc">Configuración automática y sencilla: 48 kHz, frames de 10 ms, sin procesamiento y códec adecuado para cada transporte.</string>
+    <string name="mode_studio_desc">Control avanzado: fuente de audio, búfer, duración de frame, ganancia, PCM 24 bits experimental y PCM por Bluetooth experimental.</string>
+
+    <!-- Ajustes Studio -->
+    <string name="studio_title">Ajustes avanzados · Modo Studio</string>
+    <string name="studio_source">Fuente de audio</string>
+    <string name="studio_frame">Duración del frame</string>
+    <string name="studio_buffer">Búfer de captura</string>
+    <string name="studio_gain">Ganancia de entrada</string>
+    <string name="studio_bt_pcm">PCM 16 bits por Bluetooth (experimental)</string>
+    <string name="studio_bt_pcm_desc">Bluetooth Classic no garantiza este ancho de banda. Si hay cortes, vuelve a IMA ADPCM.</string>
+    <string name="studio_24bit">Captura PCM de 24 bits (experimental)</string>
+    <string name="studio_24bit_desc">Solo se activa si el teléfono expone realmente ENCODING_PCM_24BIT_PACKED. No convierte audio de 16 bits.</string>
+    <string name="studio_note">Los cambios de formato se aplican al iniciar la próxima transmisión. La ganancia sí se aplica en vivo.</string>
+    <string name="caps_label">Capacidades detectadas</string>
+
+    <!-- Diálogos / avisos -->
+    <string name="pin_title">Código de emparejamiento</string>
+    <string name="pin_hint">Escríbelo en el receptor del PC. Nunca se envía por el cable.</string>
+    <string name="usb_help_title">Activar depuración USB</string>
+    <string name="usb_help_body">Para transmitir por USB, Android necesita la depuración USB y autorizar este PC:\n\n1. Ajustes → Acerca del teléfono → toca 7 veces «Número de compilación».\n2. Ajustes → Sistema → Opciones de desarrollador → activa «Depuración USB».\n3. Conecta el cable USB al PC.\n4. Cuando aparezca «¿Permitir depuración USB?», marca «Confiar siempre en este equipo» y toca Permitir.\n5. Ejecuta el receptor MicroPC Studio en el PC: él ejecuta «adb reverse tcp:47110 tcp:47110» y se conecta.\n\nLa app solo escucha en 127.0.0.1:47110 (loopback).</string>
+    <string name="usb_help_open">ABRIR OPCIONES DE DESARROLLADOR</string>
+    <string name="usb_help_continue">CONTINUAR DE TODOS MODOS</string>
+    <string name="usb_help_cancel">CANCELAR</string>
+    <string name="btn_ok">ENTENDIDO</string>
+
+    <!-- Bluetooth picker -->
+    <string name="bt_picker_title">Conectar por Bluetooth</string>
+    <string name="bt_picker_subtitle">Empareja el teléfono con tu PC y elige la computadora. El receptor del PC se conectará al teléfono por Bluetooth Classic (SPP).</string>
+    <string name="bt_scan">BUSCAR DISPOSITIVOS</string>
+    <string name="bt_scan_stop">DETENER BÚSQUEDA</string>
+    <string name="bt_scanning">Buscando dispositivos cercanos…</string>
+    <string name="bt_bonded_header">Emparejados</string>
+    <string name="bt_found_header">Encontrados</string>
+    <string name="bt_empty">No hay dispositivos todavía. Enciende el Bluetooth del PC, pulsa BUSCAR DISPOSITIVOS y empareja con tu computadora.</string>
+    <string name="bt_hint">¿No aparece tu PC? En el PC: Configuración → Bluetooth y dispositivos → Agregar dispositivo → Bluetooth. También puedes tocar tu PC en esta lista para iniciar el emparejamiento desde el teléfono.</string>
+    <string name="bt_no_adapter">Este dispositivo no tiene Bluetooth.</string>
+    <string name="bt_disabled">Activa Bluetooth para continuar.</string>
+    <string name="bt_bonding">Emparejando con %1$s… Acepta la solicitud en ambos dispositivos.</string>
+    <string name="bt_bond_failed">No se pudo emparejar con %1$s.</string>
+    <string name="bt_bond_success">Emparejado con %1$s</string>
+    <string name="bt_tap_to_use">Toca para usar</string>
+    <string name="bt_computer">PC</string>
+    <string name="bt_other">Dispositivo</string>
+</resources>

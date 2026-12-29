@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.micropcstudio.app.SessionIntegrationTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-29T21:23:56" hostname="vefaas-3lq7rirz-9b29z0e4es-dcq1s6o0eas3cdo10khg-sandbox" time="1.184">
+  <properties/>
+  <testcase name="phoneInitiatedStartSendsUnsolicitedConfigAndDuplicateIsIdempotent" classname="com.micropcstudio.app.SessionIntegrationTest" time="0.38"/>
+  <testcase name="pcm16EndToEndExactAudioIntegrity" classname="com.micropcstudio.app.SessionIntegrationTest" time="0.335"/>
+  <testcase name="wrongPinIsRejectedAndCountsAttempts" classname="com.micropcstudio.app.SessionIntegrationTest" time="0.022"/>
+  <testcase name="receiverCanReconnectAfterByeAndStreamAgain" classname="com.micropcstudio.app.SessionIntegrationTest" time="0.107"/>
+  <testcase name="wrongPinDoesNotBreakReconnectButExhaustedAttemptsReported" classname="com.micropcstudio.app.SessionIntegrationTest" time="0.04"/>
+  <testcase name="stopWithoutStreamReturnsZeroCounters" classname="com.micropcstudio.app.SessionIntegrationTest" time="0.018"/>
+  <testcase name="adpcmEndToEndDecodesWithGoodSnr" classname="com.micropcstudio.app.SessionIntegrationTest" time="0.263"/>
+  <testcase name="wrongPinWithRemainingAttemptsDoesNotExhaust" classname="com.micropcstudio.app.SessionIntegrationTest" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

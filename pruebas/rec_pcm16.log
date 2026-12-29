@@ -1,0 +1,13 @@
+MicroPC Studio Receiver · protocolo v1
+Transporte: USB (adb/TCP 127.0.0.1:47110)
+[conectado] Simulador JVM MicroPC · JVM (pruebas) · sesión #1 · transporte=USB
+[capacidades] 48000 Hz · PCM máx 16 bits · códecs máscara 0x5
+[stream] Formato real: PCM 16 bits · 48000 Hz · mono · frame 10 ms (480 muestras) · 960 B/frame · 768 kbps
+[stream] Grabando en: /tmp/rec_pcm16.wav
+[estado] nivel -8.9 dBFS · pico -6.0 dBFS · enviados 98 · perdidos 0 · cola 0 ms · latencia≈34 ms
+[estado] nivel -8.9 dBFS · pico -6.0 dBFS · enviados 198 · perdidos 0 · cola 0 ms · latencia≈10 ms
+[estado] nivel -8.9 dBFS · pico -6.0 dBFS · enviados 298 · perdidos 0 · cola 0 ms · latencia≈10 ms
+[estado] nivel -8.9 dBFS · pico -6.0 dBFS · enviados 398 · perdidos 0 · cola 0 ms · latencia≈10 ms
+[estado] nivel -9.0 dBFS · pico -6.0 dBFS · enviados 498 · perdidos 0 · cola 0 ms · latencia≈10 ms
+[resumen] 564 frames recibidos · 0 perdidos · 5.64 s de audio · WAV: /tmp/rec_pcm16.wav
+MicroPC Studio Receiver finalizado.

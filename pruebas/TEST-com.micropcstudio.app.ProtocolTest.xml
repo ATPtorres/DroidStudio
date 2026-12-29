@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.micropcstudio.app.ProtocolTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-29T21:23:58" hostname="vefaas-3lq7rirz-9b29z0e4es-dcq1s6o0eas3cdo10khg-sandbox" time="0.011">
+  <properties/>
+  <testcase name="messagesRoundTrip" classname="com.micropcstudio.app.ProtocolTest" time="0.004"/>
+  <testcase name="messagesRejectTruncatedPayloads" classname="com.micropcstudio.app.ProtocolTest" time="0.005"/>
+  <testcase name="frameReaderRejectsBadMagicVersionAndLength" classname="com.micropcstudio.app.ProtocolTest" time="0.0"/>
+  <testcase name="frameReaderReadsSequenceAndDetectsEof" classname="com.micropcstudio.app.ProtocolTest" time="0.001"/>
+  <testcase name="frameHeaderLayoutIsLittleEndianAnd14Bytes" classname="com.micropcstudio.app.ProtocolTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

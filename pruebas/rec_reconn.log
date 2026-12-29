@@ -1,0 +1,29 @@
+MicroPC Studio Receiver · protocolo v1
+Transporte: USB (adb/TCP 127.0.0.1:47110)
+[conectado] Simulador JVM MicroPC · JVM (pruebas) · sesión #1 · transporte=USB
+[capacidades] 48000 Hz · PCM máx 16 bits · códecs máscara 0x5
+[stream] Formato real: PCM 16 bits · 48000 Hz · mono · frame 10 ms (480 muestras) · 960 B/frame · 768 kbps
+[stream] Grabando en: /tmp/rec_reconn.wav
+[estado] nivel -8.9 dBFS · pico -6.0 dBFS · enviados 98 · perdidos 0 · cola 0 ms · latencia≈37 ms
+[conexión] el teléfono cerró la conexión
+[reconexión] Reintentando en 1 s… (Ctrl+C para salir)
+[resumen] 120 frames recibidos · 0 perdidos · 1.20 s de audio · WAV: /tmp/rec_reconn.wav
+[conectado] Simulador JVM MicroPC · JVM (pruebas) · sesión #2 · transporte=USB
+[capacidades] 48000 Hz · PCM máx 16 bits · códecs máscara 0x5
+[stream] Formato real: PCM 16 bits · 48000 Hz · mono · frame 10 ms (480 muestras) · 960 B/frame · 768 kbps
+[stream] Grabando en: /tmp/rec_reconn_s2.wav
+[estado] nivel -9.0 dBFS · pico -6.0 dBFS · enviados 100 · perdidos 0 · cola 0 ms · latencia≈12 ms
+[conexión] el teléfono cerró la conexión
+[reconexión] Reintentando en 1 s… (Ctrl+C para salir)
+[resumen] 121 frames recibidos · 0 perdidos · 1.21 s de audio · WAV: /tmp/rec_reconn_s2.wav
+[conectado] Simulador JVM MicroPC · JVM (pruebas) · sesión #3 · transporte=USB
+[capacidades] 48000 Hz · PCM máx 16 bits · códecs máscara 0x5
+[stream] Formato real: PCM 16 bits · 48000 Hz · mono · frame 10 ms (480 muestras) · 960 B/frame · 768 kbps
+[stream] Grabando en: /tmp/rec_reconn_s3.wav
+[estado] nivel -9.0 dBFS · pico -6.0 dBFS · enviados 100 · perdidos 0 · cola 0 ms · latencia≈12 ms
+[conexión] el teléfono cerró la conexión
+[reconexión] Reintentando en 1 s… (Ctrl+C para salir)
+[resumen] 121 frames recibidos · 0 perdidos · 1.21 s de audio · WAV: /tmp/rec_reconn_s3.wav
+[conectado] Simulador JVM MicroPC · JVM (pruebas) · sesión #4 · transporte=USB
+[capacidades] 48000 Hz · PCM máx 16 bits · códecs máscara 0x5
+MicroPC Studio Receiver finalizado.

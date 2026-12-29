@@ -1,0 +1,60 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/home/user/toolchain/truststore.jks -Djavax.net.ssl.trustStorePassword=changeit
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:dataBindingGenBaseClassesDebug UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:simulator
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/home/user/toolchain/truststore.jks -Djavax.net.ssl.trustStorePassword=changeit
+[SIM] escuchando en 127.0.0.1:47110 · PIN=123456 · duración=110s · dropAfter=0
+[SIM] conexión #1 aceptada
+[SIM] HELLO de 'MicroPC Receiver' v1.0.0
+[SIM] auth OK cliente='MicroPC Receiver' sessionId=717652284
+[SIM] Stream iniciado: PCM16 48000 Hz 10 ms (960 B/frame)
+[SIM] Stream detenido: capturados=564 enviados=564 perdidos=0
+[SIM] Sesión terminada: El receptor finalizó la sesión
+[SIM] sesión #1 terminada: auth=true motivo='El receptor finalizó la sesión'
+[SIM] conexión #2 aceptada
+[SIM] HELLO de 'MicroPC Receiver' v1.0.0
+[SIM] auth OK cliente='MicroPC Receiver' sessionId=517419539
+[SIM] Stream iniciado: IMA-ADPCM 48000 Hz 10 ms (244 B/frame)
+[SIM] Stream detenido: capturados=598 enviados=598 perdidos=0
+[SIM] Sesión terminada: El receptor finalizó la sesión
+[SIM] sesión #2 terminada: auth=true motivo='El receptor finalizó la sesión'
+[SIM] conexión #3 aceptada
+[SIM] HELLO de 'MicroPC Receiver' v1.0.0
+[SIM] auth FALLIDA, intentos restantes=2
+[SIM] AUTH fallida; intentos restantes: 2
+[SIM] sesión #3 terminada: auth=false motivo='Código de emparejamiento incorrecto'
+[SIM] fin
+
+BUILD SUCCESSFUL in 2m 58s
+25 actionable tasks: 1 executed, 24 up-to-date
+SIM_EXIT=0

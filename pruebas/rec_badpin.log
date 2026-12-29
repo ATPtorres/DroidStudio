@@ -1,0 +1,5 @@
+MicroPC Studio Receiver · protocolo v1
+Transporte: USB (adb/TCP 127.0.0.1:47110)
+[auth] Código de emparejamiento incorrecto
+       Verifica el PIN que muestra la pantalla del teléfono. Si falla 3 veces, la app bloquea la escucha y genera un PIN nuevo.
+MicroPC Studio Receiver finalizado.

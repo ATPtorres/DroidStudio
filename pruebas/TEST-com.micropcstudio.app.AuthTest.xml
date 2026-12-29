@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.micropcstudio.app.AuthTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-29T21:23:58" hostname="vefaas-3lq7rirz-9b29z0e4es-dcq1s6o0eas3cdo10khg-sandbox" time="0.04">
+  <properties/>
+  <testcase name="pinIsSixDigitsAndFormattedInTwoGroups" classname="com.micropcstudio.app.AuthTest" time="0.015"/>
+  <testcase name="wrongPinProducesDifferentProof" classname="com.micropcstudio.app.AuthTest" time="0.016"/>
+  <testcase name="pbkdf2AndProofsMatchPythonReference" classname="com.micropcstudio.app.AuthTest" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

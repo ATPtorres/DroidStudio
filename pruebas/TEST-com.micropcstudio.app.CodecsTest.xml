@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.micropcstudio.app.CodecsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-29T21:23:56" hostname="vefaas-3lq7rirz-9b29z0e4es-dcq1s6o0eas3cdo10khg-sandbox" time="0.083">
+  <properties/>
+  <testcase name="payloadSizesMatchSpec" classname="com.micropcstudio.app.CodecsTest" time="0.01"/>
+  <testcase name="adpcmFirstBlockMatchesPythonReferenceVector" classname="com.micropcstudio.app.CodecsTest" time="0.035"/>
+  <testcase name="pcm16AndPcm24RoundTrip" classname="com.micropcstudio.app.CodecsTest" time="0.0"/>
+  <testcase name="adpcmSilenceAndFullScaleAreStable" classname="com.micropcstudio.app.CodecsTest" time="0.007"/>
+  <testcase name="adpcmRoundTripHasGoodSnrAndCarriesStateBetweenBlocks" classname="com.micropcstudio.app.CodecsTest" time="0.031"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
