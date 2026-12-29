@@ -12,7 +12,7 @@ internal sealed class UsbAudioReceiver : IDisposable
     private readonly int _outputDevice;
     private readonly Action<string> _status;
     private readonly Action<ProtocolV1.StreamConfig> _configured;
-    private readonly Action<double, double, uint, uint, double> _stats;
+    private readonly Action<double, double, uint, uint, double, bool> _stats;
     private readonly object _writeLock = new();
     private TcpClient? _client;
     private NetworkStream? _stream;
@@ -27,7 +27,7 @@ internal sealed class UsbAudioReceiver : IDisposable
     private int _queueMs;
 
     internal UsbAudioReceiver(string pin, int outputDevice, Action<string> status,
-        Action<ProtocolV1.StreamConfig> configured, Action<double, double, uint, uint, double> stats)
+        Action<ProtocolV1.StreamConfig> configured, Action<double, double, uint, uint, double, bool> stats)
     {
         _pin = pin; _outputDevice = outputDevice; _status = status;
         _configured = configured; _stats = stats;
@@ -44,6 +44,7 @@ internal sealed class UsbAudioReceiver : IDisposable
             {
                 _status("Comprobando teléfono USB y ADB…");
                 ConfigureAdbReverse();
+                if (_stopRequested) break;
                 _status("Conectando con el teléfono…");
                 _client = new TcpClient { NoDelay = true, ReceiveTimeout = 6000, SendTimeout = 3000 };
                 _client.ConnectAsync("127.0.0.1", ProtocolV1.DefaultPort).WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
@@ -51,6 +52,7 @@ internal sealed class UsbAudioReceiver : IDisposable
                 stream.ReadTimeout = 6000;
                 stream.WriteTimeout = 3000;
                 _stream = stream;
+                if (_stopRequested) break;
                 _sessionId = 0;
                 _lastAudioSequence = null;
                 _sequenceLost = 0;
@@ -171,8 +173,7 @@ internal sealed class UsbAudioReceiver : IDisposable
         double latency = _rttUs >= 0 && _currentConfig is not null
             ? _rttUs / 2000.0 + _currentConfig.FrameMs + _queueMs
             : -1;
-        _stats(level, peak, dropped, (uint)Math.Min(_sequenceLost, uint.MaxValue), latency);
-        if ((flags & 0x0001) != 0) _status("Advertencia: clipping detectado en la entrada del teléfono.");
+        _stats(level, peak, dropped, (uint)Math.Min(_sequenceLost, uint.MaxValue), latency, (flags & 0x0001) != 0);
     }
 
     private static void ConfigureAdbReverse()
