@@ -22,22 +22,28 @@ public partial class MainWindow : Window
         _loadingDevices = true;
         OutputDeviceBox.Items.Clear();
         int count = WaveOut.DeviceCount;
+        int cableIndex = -1;
         for (int i = 0; i < count; i++)
         {
             var caps = WaveOut.GetCapabilities(i);
             var item = new ComboBoxItem { Content = $"{i}: {caps.ProductName}", Tag = i };
             OutputDeviceBox.Items.Add(item);
             if (caps.ProductName.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase))
-                OutputDeviceBox.SelectedIndex = i;
+                cableIndex = i;
         }
-        if (OutputDeviceBox.SelectedIndex < 0 && count > 0) OutputDeviceBox.SelectedIndex = 0;
-        if (count == 0)
+        if (cableIndex >= 0)
         {
-            OutputDeviceBox.Items.Add(new ComboBoxItem { Content = "No se detectaron dispositivos de salida", IsEnabled = false });
-            OutputDeviceBox.SelectedIndex = 0;
-            OutputStatus.Text = "Windows no informa dispositivos WaveOut disponibles.";
+            OutputDeviceBox.SelectedIndex = cableIndex;
+            _selectedOutputDevice = cableIndex;
+            OutputStatus.Text = "VB-Audio Virtual Cable detectado y seleccionado.";
         }
-        _selectedOutputDevice = Math.Max(0, OutputDeviceBox.SelectedIndex);
+        else
+        {
+            _selectedOutputDevice = -1;
+            OutputStatus.Text = count == 0
+                ? "Windows no informa dispositivos WaveOut disponibles."
+                : "No se detectó VB-Audio Virtual Cable. Selecciona una salida manualmente; no se usará una salida por defecto.";
+        }
         _loadingDevices = false;
     }
 
@@ -55,6 +61,13 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(this, "Introduce el PIN de 6 dígitos que muestra MicroPC Studio en Android.",
                 "PIN no válido", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (_selectedOutputDevice < 0)
+        {
+            MessageBox.Show(this, "Selecciona un dispositivo de salida. Para usarlo como micrófono en otras aplicaciones, instala VB-Audio Virtual Cable y elige CABLE Input.",
+                "Falta seleccionar salida", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
