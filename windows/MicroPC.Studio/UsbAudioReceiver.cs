@@ -263,7 +263,7 @@ internal static class ImaAdpcm
         if (samples < 2 || block.Length != 4 + samples / 2)
             throw new InvalidDataException("Bloque IMA ADPCM inválido.");
         int predictor = BinaryPrimitives.ReadInt16LittleEndian(block);
-        int index = Math.Min(block[2], (byte)88);
+        int index = Math.Min((int)block[2], 88);
         byte[] output = new byte[samples * 2];
         BinaryPrimitives.WriteInt16LittleEndian(output, (short)predictor);
         for (int k = 1; k < samples; k++)
