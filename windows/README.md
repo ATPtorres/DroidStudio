@@ -1,32 +1,48 @@
 # MicroPC Studio para Windows
 
-Proyecto de escritorio Windows x64 que complementa la aplicación Android del repositorio.
+Aplicación de escritorio Windows x64 que recibe audio de la app Android MicroPC Studio mediante el protocolo compartido MICROPC_PROTOCOL.md v1.
 
-## Estado
+## Estado de implementación
 
-Esta carpeta inicia la aplicación WPF en .NET 10. El shell visual es deliberadamente no funcional:
-los botones de transporte están deshabilitados hasta que se integren y prueben los transportes y el
-motor de audio. No presenta una conexión simulada como si fuera real.
+### Implementado en main
 
-## Arquitectura prevista
+- Aplicación WPF .NET 10 x64 con interfaz oscura en español.
+- Framing binario v1: magic MP, versión, tipo, flags, secuencia y longitud little-endian.
+- Handshake HELLO → CHALLENGE → AUTH → AUTH_OK con PBKDF2-HMAC-SHA256 y verificación HMAC en tiempo constante.
+- Transporte USB TCP por 127.0.0.1:47110 y configuración automática de adb reverse.
+- Negociación START / CONFIG, incluyendo CONFIG no solicitado y duplicado idempotente.
+- Recepción de AUDIO PCM16, conversión PCM24 a PCM16 y decodificación IMA ADPCM.
+- Respuesta a PING y lectura de STATS.
+- Reproducción en tiempo real mediante NAudio hacia un dispositivo WaveOut elegido por el usuario. Puede seleccionarse CABLE Input de VB-Audio Virtual Cable.
 
-- Protocolo: implementación C# compatible con `MICROPC_PROTOCOL.md` v1.
-- USB: ADB reverse + TCP loopback `127.0.0.1:47110`.
-- Bluetooth: RFCOMM mediante API Bluetooth de Windows; descubrimiento SDP del servicio SPP
-  registrado por Android. No se usará un número de canal fijo.
-- Audio: NAudio/WASAPI, búfer de reproducción y estadísticas.
-- Salida virtual inicial: VB-Audio Virtual Cable instalado explícitamente por el usuario.
-  La aplicación enviará PCM a `CABLE Input`; las aplicaciones elegirán `CABLE Output`
-  como micrófono. WASAPI por sí solo no crea un endpoint de captura virtual.
-- Instalador: se añadirá después de validar el build Windows x64 y la detección de dependencias.
+### Todavía pendiente de validar
+
+- Compilación y ejecución en Windows 11 real mediante CI.
+- Prueba física USB con teléfono Android y PIN real.
+- Latencia acústica, estabilidad prolongada y selección de dispositivos en distintas configuraciones de Windows.
+- Bluetooth RFCOMM con descubrimiento SDP real.
+- Instalador firmado y empaquetado de distribución.
+
+No se afirma que el micrófono virtual esté instalado automáticamente. Para que otras aplicaciones reciban el audio, instala VB-Audio Virtual Cable por separado, selecciona CABLE Input como salida en MicroPC Studio y CABLE Output como micrófono en FL Studio, OBS, Discord o CapCut.
+
+## Requisitos para la conexión USB
+
+1. Windows 10/11 x64.
+2. .NET 10 Runtime si ejecutas una compilación dependiente del framework; el artefacto CI se publica self-contained.
+3. Android Platform Tools (adb.exe) instalado y disponible en PATH o en %LOCALAPPDATA%\Android\Sdk\platform-tools.
+4. Cable USB de datos, Depuración USB habilitada y autorización RSA concedida al PC.
+5. MicroPC Studio abierta en Android y en modo de espera de conexión, mostrando su PIN actual.
+
+La aplicación no necesita privilegios de administrador para arrancar. ADB puede solicitar autorización en el teléfono.
 
 ## Compilación
 
-Requiere Windows 10/11 x64 y .NET 10 SDK:
+En Windows con .NET 10 SDK:
 
 ```powershell
-dotnet restore .\MicroPC.Studio\MicroPC.Studio.csproj
-dotnet build .\MicroPC.Studio\MicroPC.Studio.csproj -c Release -r win-x64
+dotnet restore .\windows\MicroPC.Studio\MicroPC.Studio.csproj
+dotnet build .\windows\MicroPC.Studio\MicroPC.Studio.csproj -c Release -r win-x64
+dotnet publish .\windows\MicroPC.Studio\MicroPC.Studio.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-Todavía no se declara compatibilidad de integración ni se distribuye un instalador.
+GitHub Actions compila en windows-latest y publica el artefacto MicroPC_Studio-Windows-x64 durante 14 días. La existencia del workflow no equivale a una prueba en hardware.
