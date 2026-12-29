@@ -15,6 +15,16 @@ Aplicación de escritorio Windows x64 que recibe audio de la app Android MicroPC
 - Respuesta a PING y lectura de STATS.
 - Reproducción en tiempo real mediante NAudio hacia un dispositivo WaveOut elegido por el usuario. Puede seleccionarse CABLE Input de VB-Audio Virtual Cable.
 
+### Refuerzo incorporado en esta etapa
+
+- Reconexión USB automática cada 1 s tras cortes de cable o socket, conservando el PIN de la sesión de escucha.
+- Detección de dispositivos ADB autorizados y rechazo explícito de configuraciones ambiguas con varios dispositivos conectados.
+- Cierre ordenado mediante STOP / STOPPED / BYE.
+- Detección de saltos en `AUDIO.seq`, contador de frames perdidos y relleno limitado de silencio.
+- Latencia estimada como RTT/2 + duración de frame + cola reportada por Android.
+- Validación estricta de longitudes, campos reservados, sesión, transporte, bitrate y cabecera IMA ADPCM.
+- Proyecto de pruebas de protocolo sin dependencias externas, integrado en GitHub Actions.
+
 ### Todavía pendiente de validar
 
 - Compilación y ejecución en Windows 11 real mediante CI.
