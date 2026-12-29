@@ -100,8 +100,12 @@ internal static class ProtocolV1
         uint rate = BinaryPrimitives.ReadUInt32LittleEndian(p.AsSpan(o)); o += 4;
         byte bits = p[o++];
         uint mask = BinaryPrimitives.ReadUInt32LittleEndian(p.AsSpan(o)); o += 4;
-        ushort maxFrame = BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(o));
+        ushort maxFrame = BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(o)); o += 2;
+        ushort reserved = BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(o));
+        if (p.Length != o + 2 || reserved != 0) throw new InvalidDataException("CHALLENGE contiene bytes reservados inválidos.");
         if (iterations < 1000 || iterations > 2_000_000) throw new InvalidDataException("Iteraciones PBKDF2 fuera de rango.");
+        if (transport is not (1 or 2) || rate is not (44100 or 48000) || bits is not (16 or 24) || maxFrame is not (10 or 20 or 40))
+            throw new InvalidDataException("CHALLENGE contiene capacidades no válidas.");
         return (nonce, salt, iterations, transport, device, android, rate, bits, mask, maxFrame);
     }
 
@@ -132,7 +136,9 @@ internal static class ProtocolV1
 
     internal static StreamConfig DecodeConfig(byte[] p)
     {
-        if (p.Length < 25) throw new InvalidDataException("CONFIG incompleto.");
+        if (p.Length != 25) throw new InvalidDataException("CONFIG debe contener exactamente 25 bytes.");
+        if (BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(23)) != 0)
+            throw new InvalidDataException("CONFIG contiene bytes reservados no nulos.");
         var c = new StreamConfig(
             BinaryPrimitives.ReadUInt32LittleEndian(p),
             p[4],
@@ -145,7 +151,11 @@ internal static class ProtocolV1
             p[21], p[22]);
         if (c.Codec is < CodecPcm16 or > CodecImaAdpcm || c.Channels != 1 ||
             c.SampleRate is not (44100 or 48000) || c.FrameMs is not (10 or 20 or 40) ||
-            c.SamplesPerFrame != c.SampleRate * c.FrameMs / 1000)
+            c.SamplesPerFrame != c.SampleRate * c.FrameMs / 1000 ||
+            c.Transport is not (1 or 2) || c.BitrateBps == 0 ||
+            (c.Codec == CodecPcm16 && c.BitsPerSample != 16) ||
+            (c.Codec == CodecPcm24 && (c.BitsPerSample != 24 || (c.Flags & 0x02) == 0)) ||
+            (c.Codec == CodecImaAdpcm && c.BitsPerSample != 16))
             throw new InvalidDataException("CONFIG contiene parámetros de audio no válidos.");
         int expected = c.Codec switch
         {
@@ -155,6 +165,8 @@ internal static class ProtocolV1
             _ => -1
         };
         if (c.PayloadBytes != expected) throw new InvalidDataException("CONFIG payloadBytes no coincide con el códec.");
+        uint expectedBitrate = checked((uint)((long)c.PayloadBytes * 8 * 1000 / c.FrameMs));
+        if (c.BitrateBps != expectedBitrate) throw new InvalidDataException("CONFIG bitrateBps no coincide con payloadBytes/frameMs.");
         return c;
     }
 
