@@ -362,7 +362,11 @@ internal sealed class UsbAudioReceiver : IDisposable
     {
         _stopRequested = true;
         NetworkStream? stream = _stream;
-        if (stream is null) return;
+        if (stream is null || _sessionId == 0)
+        {
+            try { _client?.Close(); } catch { }
+            return;
+        }
         try { WriteFrame(stream, ProtocolV1.Stop); }
         catch { try { _client?.Close(); } catch { } }
     }
