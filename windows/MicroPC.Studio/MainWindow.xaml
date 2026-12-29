@@ -84,12 +84,16 @@
                             <TextBlock x:Name="FormatText" Text="—" FontSize="20" FontWeight="SemiBold" Margin="0,5,0,0"/>
                         </StackPanel>
                         <StackPanel>
-                            <TextBlock Text="LATENCIA ESTIMADA" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="LATENCIA ESTIMADA*" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
                             <TextBlock x:Name="LatencyText" Text="—" FontSize="20" FontWeight="SemiBold" Margin="0,5,0,0"/>
                         </StackPanel>
                         <StackPanel>
-                            <TextBlock Text="FRAMES DESCARTADOS" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="FRAMES DESCARTADOS (APP)" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
                             <TextBlock x:Name="DroppedText" Text="0" FontSize="20" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,18,10,0">
+                            <TextBlock Text="FRAMES PERDIDOS (ENLACE)" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock x:Name="LossText" Text="0" FontSize="20" FontWeight="SemiBold" Margin="0,5,0,0"/>
                         </StackPanel>
                     </UniformGrid>
                     <TextBlock x:Name="DeviceText" Text="Dispositivo Android: —" FontSize="12"
