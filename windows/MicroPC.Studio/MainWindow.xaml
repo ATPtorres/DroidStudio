@@ -48,7 +48,7 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <StackPanel Margin="0,0,10,0">
                         <TextBlock Text="PIN DE 6 DÍGITOS" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,5"/>
-                        <TextBox x:Name="PinBox" Width="125" MaxLength="6" Text="123456"
+                        <TextBox x:Name="PinBox" Width="125" MaxLength="6" Text=""
                                  FontSize="17" Padding="9,7" Background="#24262C" Foreground="White"
                                  BorderBrush="#3A3D45" VerticalContentAlignment="Center"/>
                     </StackPanel>
