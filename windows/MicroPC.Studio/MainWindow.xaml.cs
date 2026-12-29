@@ -88,9 +88,9 @@ public partial class MainWindow : Window
                 EngineStatus.Text = "MOTOR DE AUDIO ACTIVO";
                 OutputStatus.Text = "Audio en tiempo real dirigido al dispositivo seleccionado.";
             }),
-            (level, peak, dropped, lost, latency) => Dispatcher.Invoke(() =>
+            (level, peak, dropped, lost, latency, clipping) => Dispatcher.Invoke(() =>
             {
-                LevelText.Text = $"Nivel {level:0.0} dBFS · Pico {peak:0.0} dBFS";
+                LevelText.Text = $"Nivel {level:0.0} dBFS · Pico {peak:0.0} dBFS" + (clipping ? " · CLIPPING" : "");
                 LevelBar.Value = Math.Clamp(level + 60, 0, 60);
                 DroppedText.Text = dropped.ToString();
                 LossText.Text = lost.ToString();
