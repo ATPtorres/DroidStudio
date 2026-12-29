@@ -24,7 +24,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Restore
-        run: dotnet restore windows/MicroPC.Studio/MicroPC.Studio.csproj
+        run: dotnet restore windows/MicroPC.Studio/MicroPC.Studio.csproj -r win-x64
       - name: Build Release x64
         run: dotnet build windows/MicroPC.Studio/MicroPC.Studio.csproj -c Release -r win-x64 --no-restore
       - name: Publish portable app
