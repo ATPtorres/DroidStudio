@@ -12,15 +12,22 @@ internal sealed class UsbAudioReceiver : IDisposable
     private readonly int _outputDevice;
     private readonly Action<string> _status;
     private readonly Action<ProtocolV1.StreamConfig> _configured;
-    private readonly Action<double, double, uint> _stats;
+    private readonly Action<double, double, uint, uint, double> _stats;
+    private readonly object _writeLock = new();
     private TcpClient? _client;
+    private NetworkStream? _stream;
     private WaveOutEvent? _waveOut;
     private BufferedWaveProvider? _audioBuffer;
     private volatile bool _stopRequested;
     private uint _pingId;
+    private uint _sessionId;
+    private uint? _lastAudioSequence;
+    private long _sequenceLost;
+    private long _rttUs = -1;
+    private int _queueMs;
 
     internal UsbAudioReceiver(string pin, int outputDevice, Action<string> status,
-        Action<ProtocolV1.StreamConfig> configured, Action<double, double, uint> stats)
+        Action<ProtocolV1.StreamConfig> configured, Action<double, double, uint, uint, double> stats)
     {
         _pin = pin; _outputDevice = outputDevice; _status = status;
         _configured = configured; _stats = stats;
@@ -30,24 +37,60 @@ internal sealed class UsbAudioReceiver : IDisposable
     {
         if (_pin.Length != 6 || _pin.Any(c => c is < '0' or > '9'))
             throw new ArgumentException("El PIN debe contener exactamente 6 dígitos.");
-        _status("Preparando ADB…");
-        ConfigureAdbReverse();
-        _status("Conectando con el teléfono…");
-        _client = new TcpClient { NoDelay = true, ReceiveTimeout = 6000, SendTimeout = 3000 };
-        _client.Connect("127.0.0.1", ProtocolV1.DefaultPort);
-        using NetworkStream stream = _client.GetStream();
-        stream.ReadTimeout = 6000;
-        stream.WriteTimeout = 3000;
 
-        _status("Autenticando teléfono…");
-        Authenticate(stream);
-        _status("Teléfono autenticado · negociando audio…");
-        ProtocolV1.WriteFrame(stream, ProtocolV1.Start, ProtocolV1.EncodeStart());
+        while (!_stopRequested)
+        {
+            try
+            {
+                _status("Comprobando teléfono USB y ADB…");
+                ConfigureAdbReverse();
+                _status("Conectando con el teléfono…");
+                _client = new TcpClient { NoDelay = true, ReceiveTimeout = 6000, SendTimeout = 3000 };
+                _client.ConnectAsync("127.0.0.1", ProtocolV1.DefaultPort).WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+                using NetworkStream stream = _client.GetStream();
+                stream.ReadTimeout = 6000;
+                stream.WriteTimeout = 3000;
+                _stream = stream;
+                _sessionId = 0;
+                _lastAudioSequence = null;
+                _sequenceLost = 0;
+                _rttUs = -1;
+                _queueMs = 0;
+                _pingId = 0;
 
-        ProtocolV1.StreamConfig? config = null;
+                _status("Autenticando teléfono…");
+                Authenticate(stream);
+                _status("Teléfono autenticado · negociando audio…");
+                WriteFrame(stream, ProtocolV1.Start, ProtocolV1.EncodeStart());
+                ReceiveSession(stream);
+                if (!_stopRequested)
+                    throw new EndOfStreamException("La sesión terminó; se intentará reconectar.");
+            }
+            catch (UnauthorizedAccessException) { throw; }
+            catch (InvalidDataException) { throw; }
+            catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or ObjectDisposedException)
+            {
+                if (_stopRequested) break;
+                _status("Conexión interrumpida · reintentando USB en 1 s…");
+                DisposeAudio();
+                Thread.Sleep(1000);
+            }
+            finally
+            {
+                _stream = null;
+                try { _client?.Close(); } catch { }
+                _client = null;
+            }
+        }
+        DisposeAudio();
+        _status("Desconectado.");
+    }
+
+    private void ReceiveSession(NetworkStream stream)
+    {
         var timer = Stopwatch.StartNew();
         long lastPing = 0;
-        while (!_stopRequested)
+        while (true)
         {
             ProtocolV1.Frame? frame = ProtocolV1.ReadFrame(stream);
             if (frame is null) throw new EndOfStreamException("El teléfono cerró la conexión.");
@@ -55,46 +98,48 @@ internal sealed class UsbAudioReceiver : IDisposable
             {
                 case ProtocolV1.Config:
                     var next = ProtocolV1.DecodeConfig(frame.Payload);
-                    if (config is not null)
+                    if (next.SessionId != _sessionId) throw new InvalidDataException("CONFIG no coincide con el sessionId autenticado.");
+                    if (next.Transport != 1) throw new InvalidDataException("El teléfono anunció un transporte distinto de USB.");
+                    if (_audioBuffer is not null)
                     {
-                        if (next.SessionId != config.SessionId) throw new InvalidDataException("CONFIG cambió de sesión inesperadamente.");
-                        break; // CONFIG duplicado es idempotente según protocolo.
+                        _status("CONFIG duplicado · se conserva el formato activo.");
+                        break;
                     }
-                    config = next;
                     StartAudioOutput(next);
                     _configured(next);
                     _status($"Recibiendo audio · {next.SampleRate} Hz · {CodecName(next.Codec)}");
                     break;
                 case ProtocolV1.Audio:
-                    if (config is null) throw new InvalidDataException("AUDIO recibido antes de CONFIG.");
-                    ProcessAudio(frame, config);
+                    if (_audioBuffer is null || _currentConfig is null)
+                        throw new InvalidDataException("AUDIO recibido antes de CONFIG.");
+                    ProcessAudio(frame, _currentConfig);
                     break;
                 case ProtocolV1.Stats:
-                    if (frame.Payload.Length >= 36)
-                    {
-                        double level = BinaryPrimitives.ReadInt16LittleEndian(frame.Payload.AsSpan(24)) / 100.0;
-                        double peak = BinaryPrimitives.ReadInt16LittleEndian(frame.Payload.AsSpan(26)) / 100.0;
-                        uint dropped = BinaryPrimitives.ReadUInt32LittleEndian(frame.Payload.AsSpan(12));
-                        _stats(level, peak, dropped);
-                    }
+                    ProcessStats(frame.Payload);
                     break;
                 case ProtocolV1.Ping:
-                    if (frame.Payload.Length >= 12)
-                    {
-                        byte[] pong = new byte[20];
-                        frame.Payload.AsSpan(0, 12).CopyTo(pong);
-                        BinaryPrimitives.WriteInt64LittleEndian(pong.AsSpan(12), Stopwatch.GetTimestamp() * 1_000_000L / Stopwatch.Frequency);
-                        ProtocolV1.WriteFrame(stream, ProtocolV1.Pong, pong);
-                    }
+                    if (frame.Payload.Length != 12) throw new InvalidDataException("PING debe contener 12 bytes.");
+                    byte[] pong = new byte[20];
+                    frame.Payload.CopyTo(pong, 0);
+                    BinaryPrimitives.WriteInt64LittleEndian(pong.AsSpan(12), MonotonicUs());
+                    WriteFrame(stream, ProtocolV1.Pong, pong);
                     break;
                 case ProtocolV1.Pong:
+                    if (frame.Payload.Length != 20) throw new InvalidDataException("PONG debe contener 20 bytes.");
+                    long echo = BinaryPrimitives.ReadInt64LittleEndian(frame.Payload.AsSpan(4));
+                    long rtt = MonotonicUs() - echo;
+                    if (rtt >= 0 && rtt < 5_000_000) _rttUs = rtt;
                     break;
+                case ProtocolV1.Stopped:
+                    if (frame.Payload.Length != 12) throw new InvalidDataException("STOPPED debe contener 12 bytes.");
+                    WriteFrame(stream, ProtocolV1.Bye);
+                    return;
                 case ProtocolV1.Error:
                     throw new InvalidDataException(DecodeError(frame.Payload));
                 case ProtocolV1.AuthFail:
                     throw new UnauthorizedAccessException("El teléfono rechazó el PIN.");
                 default:
-                    break; // Tipos futuros desconocidos se ignoran.
+                    break;
             }
 
             long now = timer.ElapsedMilliseconds;
@@ -102,12 +147,32 @@ internal sealed class UsbAudioReceiver : IDisposable
             {
                 byte[] ping = new byte[12];
                 BinaryPrimitives.WriteUInt32LittleEndian(ping, ++_pingId);
-                BinaryPrimitives.WriteInt64LittleEndian(ping.AsSpan(4), Stopwatch.GetTimestamp() * 1_000_000L / Stopwatch.Frequency);
-                ProtocolV1.WriteFrame(stream, ProtocolV1.Ping, ping);
+                BinaryPrimitives.WriteInt64LittleEndian(ping.AsSpan(4), MonotonicUs());
+                WriteFrame(stream, ProtocolV1.Ping, ping);
                 lastPing = now;
             }
         }
-        try { ProtocolV1.WriteFrame(stream, ProtocolV1.Bye); } catch { }
+    }
+
+    private static long MonotonicUs() => Stopwatch.GetTimestamp() * 1_000_000L / Stopwatch.Frequency;
+
+    private void ProcessStats(byte[] payload)
+    {
+        if (payload.Length != 36) throw new InvalidDataException("STATS debe contener exactamente 36 bytes.");
+        uint session = BinaryPrimitives.ReadUInt32LittleEndian(payload);
+        if (session != _sessionId) throw new InvalidDataException("STATS pertenece a otra sesión.");
+        uint dropped = BinaryPrimitives.ReadUInt32LittleEndian(payload.AsSpan(12));
+        short levelRaw = BinaryPrimitives.ReadInt16LittleEndian(payload.AsSpan(24));
+        short peakRaw = BinaryPrimitives.ReadInt16LittleEndian(payload.AsSpan(26));
+        ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(payload.AsSpan(28));
+        _queueMs = BinaryPrimitives.ReadUInt16LittleEndian(payload.AsSpan(30));
+        double level = levelRaw <= -12000 ? -120.0 : levelRaw / 100.0;
+        double peak = peakRaw <= -12000 ? -120.0 : peakRaw / 100.0;
+        double latency = _rttUs >= 0 && _currentConfig is not null
+            ? _rttUs / 2000.0 + _currentConfig.FrameMs + _queueMs
+            : -1;
+        _stats(level, peak, dropped, (uint)Math.Min(_sequenceLost, uint.MaxValue), latency);
+        if ((flags & 0x0001) != 0) _status("Advertencia: clipping detectado en la entrada del teléfono.");
     }
 
     private static void ConfigureAdbReverse()
@@ -115,21 +180,40 @@ internal sealed class UsbAudioReceiver : IDisposable
         string? adb = FindAdb();
         if (adb is null)
             throw new InvalidOperationException("No se encontró adb.exe. Instala Android Platform Tools y añade la carpeta platform-tools al PATH.");
-        var start = new ProcessStartInfo(adb, $"reverse tcp:{ProtocolV1.DefaultPort} tcp:{ProtocolV1.DefaultPort}")
+
+        string devices = RunAdb(adb, "devices");
+        var connected = devices.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Trim())
+            .Where(line => !line.StartsWith("List of devices", StringComparison.OrdinalIgnoreCase))
+            .Where(line => line.EndsWith("\tdevice", StringComparison.Ordinal))
+            .Select(line => line.Split('\t')[0]).ToArray();
+        if (connected.Length == 0)
+            throw new IOException("ADB no detecta un teléfono autorizado. Conecta el USB, activa Depuración USB y acepta la autorización RSA.");
+        if (connected.Length > 1)
+            throw new IOException("Hay varios dispositivos ADB conectados. Deja conectado solo el teléfono que usarás con MicroPC Studio.");
+
+        RunAdb(adb, $"-s {connected[0]} reverse tcp:{ProtocolV1.DefaultPort} tcp:{ProtocolV1.DefaultPort}");
+    }
+
+    private static string RunAdb(string adb, string arguments)
+    {
+        var start = new ProcessStartInfo(adb, arguments)
         {
             UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
             CreateNoWindow = true
         };
-        using Process process = Process.Start(start) ?? throw new InvalidOperationException("No se pudo iniciar ADB.");
-        string stdout = process.StandardOutput.ReadToEnd();
-        string stderr = process.StandardError.ReadToEnd();
+        using Process process = Process.Start(start) ?? throw new IOException("No se pudo iniciar ADB.");
+        Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
+        Task<string> stderrTask = process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(5000))
         {
             process.Kill(true);
-            throw new TimeoutException("ADB no respondió al configurar el reenvío USB.");
+            throw new TimeoutException("ADB no respondió en 5 segundos.");
         }
+        Task.WaitAll(stdoutTask, stderrTask);
         if (process.ExitCode != 0)
-            throw new InvalidOperationException("adb reverse falló. Comprueba el cable, la depuración USB y la autorización RSA del PC. " + stderr + stdout);
+            throw new IOException("ADB: " + stderrTask.Result + stdoutTask.Result);
+        return stdoutTask.Result;
     }
 
     private static string? FindAdb()
@@ -157,6 +241,7 @@ internal sealed class UsbAudioReceiver : IDisposable
             if (frame.Type == ProtocolV1.Challenge) challengeFrame = frame;
         }
         var challenge = ProtocolV1.DecodeChallenge(challengeFrame.Payload);
+        if (challenge.Transport != 1) throw new InvalidDataException("El teléfono no identificó esta sesión como USB.");
         byte[] proof = ProtocolV1.CreateAuthProof(_pin, challenge.Salt, challenge.Iterations, challenge.Nonce, out byte[] key);
         try
         {
@@ -172,16 +257,24 @@ internal sealed class UsbAudioReceiver : IDisposable
                 }
                 if (frame.Type == ProtocolV1.Error) throw new InvalidDataException(DecodeError(frame.Payload));
                 if (frame.Type != ProtocolV1.AuthOk) continue;
-                if (!ProtocolV1.VerifyServerProof(frame.Payload, key, challenge.Nonce))
+                if (frame.Payload.Length != 36 || !ProtocolV1.VerifyServerProof(frame.Payload, key, challenge.Nonce))
                     throw new UnauthorizedAccessException("La verificación HMAC del teléfono no coincide. Comprueba el PIN.");
+                _sessionId = BinaryPrimitives.ReadUInt32LittleEndian(frame.Payload.AsSpan(32));
+                if (_sessionId == 0) throw new InvalidDataException("AUTH_OK contiene un sessionId no válido.");
                 return;
             }
         }
         finally { CryptographicOperations.ZeroMemory(key); }
     }
 
+    private ProtocolV1.StreamConfig? _currentConfig;
+
     private void StartAudioOutput(ProtocolV1.StreamConfig config)
     {
+        DisposeAudio();
+        _currentConfig = config;
+        _lastAudioSequence = null;
+        _sequenceLost = 0;
         var format = new WaveFormat((int)config.SampleRate, 16, 1);
         _audioBuffer = new BufferedWaveProvider(format)
         {
@@ -198,6 +291,27 @@ internal sealed class UsbAudioReceiver : IDisposable
     {
         if (frame.Payload.Length != 8 + config.PayloadBytes)
             throw new InvalidDataException("Longitud de trama AUDIO incoherente con CONFIG.");
+
+        if (_lastAudioSequence is uint previous)
+        {
+            uint missing = unchecked(frame.Sequence - previous - 1);
+            if (missing > 0 && missing < 0x80000000)
+            {
+                _sequenceLost += missing;
+                int silenceFrames = (int)Math.Min(missing, 10);
+                byte[] silence = new byte[silenceFrames * config.SamplesPerFrame * 2];
+                _audioBuffer?.AddSamples(silence, 0, silence.Length);
+            }
+        }
+        else if (frame.Sequence > 0)
+        {
+            _sequenceLost += frame.Sequence;
+            int silenceFrames = (int)Math.Min(frame.Sequence, 10);
+            byte[] silence = new byte[silenceFrames * config.SamplesPerFrame * 2];
+            _audioBuffer?.AddSamples(silence, 0, silence.Length);
+        }
+        _lastAudioSequence = frame.Sequence;
+
         byte[] encoded = frame.Payload.AsSpan(8).ToArray();
         byte[] pcm = config.Codec switch
         {
@@ -238,13 +352,32 @@ internal sealed class UsbAudioReceiver : IDisposable
         _ => "Desconocido"
     };
 
-    public void Dispose()
+    private void WriteFrame(Stream stream, byte type, byte[]? payload = null)
+    {
+        lock (_writeLock) ProtocolV1.WriteFrame(stream, type, payload);
+    }
+
+    internal void RequestStop()
     {
         _stopRequested = true;
+        NetworkStream? stream = _stream;
+        if (stream is null) return;
+        try { WriteFrame(stream, ProtocolV1.Stop); }
+        catch { try { _client?.Close(); } catch { } }
+    }
+
+    private void DisposeAudio()
+    {
         try { _waveOut?.Stop(); _waveOut?.Dispose(); } catch { }
-        _audioBuffer = null; _waveOut = null;
+        _audioBuffer = null; _waveOut = null; _currentConfig = null;
+    }
+
+    public void Dispose()
+    {
+        RequestStop();
         try { _client?.Close(); } catch { }
         _client = null;
+        DisposeAudio();
     }
 }
 
@@ -260,10 +393,10 @@ internal static class ImaAdpcm
 
     internal static byte[] Decode(byte[] block, int samples)
     {
-        if (samples < 2 || block.Length != 4 + samples / 2)
+        if (samples < 2 || block.Length != 4 + samples / 2 || block[2] > 88 || block[3] != 0)
             throw new InvalidDataException("Bloque IMA ADPCM inválido.");
         int predictor = BinaryPrimitives.ReadInt16LittleEndian(block);
-        int index = Math.Min((int)block[2], 88);
+        int index = block[2];
         byte[] output = new byte[samples * 2];
         BinaryPrimitives.WriteInt16LittleEndian(output, (short)predictor);
         for (int k = 1; k < samples; k++)
