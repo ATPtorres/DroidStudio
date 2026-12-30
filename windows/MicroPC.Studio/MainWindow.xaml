@@ -38,21 +38,36 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="CONEXIÓN USB" FontSize="11" FontWeight="Bold"
+                    <TextBlock Text="CONEXIÓN USB / BLUETOOTH" FontSize="11" FontWeight="Bold"
                                Foreground="{StaticResource MutedBrush}"/>
                     <TextBlock x:Name="ConnectionTitle" Text="Ningún teléfono conectado" FontSize="17"
                                FontWeight="SemiBold" Margin="0,7,0,0"/>
-                    <TextBlock x:Name="ConnectionDetails" Text="Conecta el teléfono por USB, activa Depuración USB y abre MicroPC Studio en Android."
+                    <TextBlock x:Name="ConnectionDetails" Text="USB: activa Depuración USB. Bluetooth: empareja el teléfono en Windows e introduce su MAC."
                                Foreground="{StaticResource MutedBrush}" Margin="0,4,15,0" TextWrapping="Wrap"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <StackPanel Margin="0,0,10,0">
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="TRANSPORTE" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,5"/>
+                        <ComboBox x:Name="TransportBox" Width="112" Height="34" SelectedIndex="0"
+                                  Background="#24262C" Foreground="White" SelectionChanged="TransportBox_SelectionChanged">
+                            <ComboBoxItem Content="USB · ADB"/>
+                            <ComboBoxItem Content="Bluetooth"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="MAC DEL TELÉFONO" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,5"/>
+                        <TextBox x:Name="BluetoothAddressBox" Width="142" MaxLength="17" Text=""
+                                 ToolTip="Ejemplo: AA:BB:CC:DD:EE:FF" FontSize="13" Padding="8,7"
+                                 Background="#24262C" Foreground="White" BorderBrush="#3A3D45"
+                                 VerticalContentAlignment="Center" IsEnabled="False"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="PIN DE 6 DÍGITOS" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,5"/>
                         <TextBox x:Name="PinBox" Width="125" MaxLength="6" Text=""
                                  FontSize="17" Padding="9,7" Background="#24262C" Foreground="White"
                                  BorderBrush="#3A3D45" VerticalContentAlignment="Center"/>
                     </StackPanel>
-                    <Button x:Name="ConnectButton" Content="CONECTAR USB" Click="ConnectButton_Click"
+                    <Button x:Name="ConnectButton" Content="CONECTAR" Click="ConnectButton_Click"
                             VerticalAlignment="Bottom"/>
                     <Button x:Name="DisconnectButton" Content="DESCONECTAR" Click="DisconnectButton_Click"
                             IsEnabled="False" Background="#30333A" Foreground="White" VerticalAlignment="Bottom"/>
