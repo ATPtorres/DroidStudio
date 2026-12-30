@@ -33,7 +33,7 @@ Aplicación de escritorio Windows x64 que recibe audio de la app Android MicroPC
 - Prueba física USB con teléfono Android y PIN real.
 - Latencia acústica, estabilidad prolongada y selección de dispositivos en distintas configuraciones de Windows.
 - Prueba física Bluetooth RFCOMM entre Windows 11 y el teléfono Android (el código de conexión SDP está incorporado, pero aún no se ha validado con hardware real).
-- Instalador firmado y empaquetado de distribución.
+- Instalador Windows x64 por usuario, empaquetado con Inno Setup; no instala controladores ni requiere elevación. La firma de código todavía no está configurada.
 
 No se afirma que el micrófono virtual esté instalado automáticamente. Para que otras aplicaciones reciban el audio, instala VB-Audio Virtual Cable por separado, selecciona CABLE Input como salida en MicroPC Studio y CABLE Output como micrófono en FL Studio, OBS, Discord o CapCut.
 
@@ -57,4 +57,4 @@ dotnet build .\windows\MicroPC.Studio\MicroPC.Studio.csproj -c Release -r win-x6
 dotnet publish .\windows\MicroPC.Studio\MicroPC.Studio.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-GitHub Actions compila en windows-latest y publica el artefacto MicroPC_Studio-Windows-x64 durante 14 días. La existencia del workflow no equivale a una prueba en hardware.
+GitHub Actions compila en windows-latest, ejecuta las pruebas de protocolo y publica durante 14 días dos artefactos: `MicroPC_Studio-Windows-x64-Portable` y `MicroPC_Studio-Windows-x64-Installer`. El instalador se instala por usuario en `%LOCALAPPDATA%\\Programs\\MicroPC Studio`, crea accesos directos y permite desinstalar desde Configuración de Windows. No incluye VB-Audio Virtual Cable ni instala drivers. La existencia de un instalador compilado no equivale a una prueba en hardware ni a una firma digital.
