@@ -33,10 +33,27 @@ jobs:
         run: dotnet run --project windows/MicroPC.Protocol.Tests/MicroPC.Protocol.Tests.csproj -c Release -r win-x64 --no-restore
       - name: Publish portable app
         run: dotnet publish windows/MicroPC.Studio/MicroPC.Studio.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/MicroPC_Studio
-      - name: Upload Windows build
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "No se encontró Inno Setup en $iscc" }
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          & $iscc /Qp /Oartifacts windows/installer/MicroPC_Studio.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup terminó con código $LASTEXITCODE" }
+      - name: Upload portable Windows build
         uses: actions/upload-artifact@v4
         with:
-          name: MicroPC_Studio-Windows-x64
+          name: MicroPC_Studio-Windows-x64-Portable
           path: artifacts/MicroPC_Studio/**
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicroPC_Studio-Windows-x64-Installer
+          path: artifacts/MicroPC_Studio_Setup.exe
           if-no-files-found: error
           retention-days: 14
