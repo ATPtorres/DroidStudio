@@ -1,6 +1,9 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net.Sockets;
+using InTheHand.Net;
+using InTheHand.Net.Bluetooth;
+using InTheHand.Net.Sockets;
 using System.Security.Cryptography;
 using NAudio.Wave;
 
@@ -10,12 +13,15 @@ internal sealed class UsbAudioReceiver : IDisposable
 {
     private readonly string _pin;
     private readonly int _outputDevice;
+    private readonly bool _useBluetooth;
+    private readonly string? _bluetoothAddress;
     private readonly Action<string> _status;
     private readonly Action<ProtocolV1.StreamConfig> _configured;
     private readonly Action<double, double, uint, uint, double, bool> _stats;
     private readonly object _writeLock = new();
     private TcpClient? _client;
-    private NetworkStream? _stream;
+    private Stream? _stream;
+    private BluetoothClient? _bluetoothClient;
     private WaveOutEvent? _waveOut;
     private BufferedWaveProvider? _audioBuffer;
     private volatile bool _stopRequested;
@@ -27,9 +33,11 @@ internal sealed class UsbAudioReceiver : IDisposable
     private int _queueMs;
 
     internal UsbAudioReceiver(string pin, int outputDevice, Action<string> status,
-        Action<ProtocolV1.StreamConfig> configured, Action<double, double, uint, uint, double, bool> stats)
+        Action<ProtocolV1.StreamConfig> configured, Action<double, double, uint, uint, double, bool> stats,
+        bool useBluetooth = false, string? bluetoothAddress = null)
     {
         _pin = pin; _outputDevice = outputDevice; _status = status;
+        _useBluetooth = useBluetooth; _bluetoothAddress = bluetoothAddress;
         _configured = configured; _stats = stats;
     }
 
@@ -42,16 +50,35 @@ internal sealed class UsbAudioReceiver : IDisposable
         {
             try
             {
-                _status("Comprobando teléfono USB y ADB…");
-                ConfigureAdbReverse();
-                if (_stopRequested) break;
-                _status("Conectando con el teléfono…");
-                _client = new TcpClient { NoDelay = true, ReceiveTimeout = 6000, SendTimeout = 3000 };
-                _client.ConnectAsync("127.0.0.1", ProtocolV1.DefaultPort).WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
-                using NetworkStream stream = _client.GetStream();
-                stream.ReadTimeout = 6000;
-                stream.WriteTimeout = 3000;
-                _stream = stream;
+                Stream stream;
+                if (_useBluetooth)
+                {
+                    if (string.IsNullOrWhiteSpace(_bluetoothAddress))
+                        throw new ArgumentException("Introduce la dirección Bluetooth MAC del teléfono.");
+                    _status("Buscando servicio SPP mediante SDP…");
+                    _bluetoothClient = new BluetoothClient();
+                    _bluetoothClient.Connect(BluetoothAddress.Parse(_bluetoothAddress), BluetoothService.SerialPort);
+                    stream = _bluetoothClient.GetStream();
+                    _status("Servicio RFCOMM encontrado · conectando…");
+                }
+                else
+                {
+                    _status("Comprobando teléfono USB y ADB…");
+                    ConfigureAdbReverse();
+                    if (_stopRequested) break;
+                    _status("Conectando con el teléfono…");
+                    _client = new TcpClient { NoDelay = true, ReceiveTimeout = 6000, SendTimeout = 3000 };
+                    _client.ConnectAsync("127.0.0.1", ProtocolV1.DefaultPort).WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+                    stream = _client.GetStream();
+                }
+                using (stream)
+                {
+                    if (stream is NetworkStream networkStream)
+                    {
+                        networkStream.ReadTimeout = 6000;
+                        networkStream.WriteTimeout = 3000;
+                    }
+                    _stream = stream;
                 if (_stopRequested) break;
                 _sessionId = 0;
                 _lastAudioSequence = null;
@@ -65,23 +92,26 @@ internal sealed class UsbAudioReceiver : IDisposable
                 _status("Teléfono autenticado · negociando audio…");
                 WriteFrame(stream, ProtocolV1.Start, ProtocolV1.EncodeStart());
                 ReceiveSession(stream);
-                if (!_stopRequested)
-                    throw new EndOfStreamException("La sesión terminó; se intentará reconectar.");
+                    if (!_stopRequested)
+                        throw new EndOfStreamException("La sesión terminó; se intentará reconectar.");
+                }
             }
             catch (UnauthorizedAccessException) { throw; }
             catch (InvalidDataException) { throw; }
             catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or ObjectDisposedException)
             {
                 if (_stopRequested) break;
-                _status("Conexión interrumpida · reintentando USB en 1 s…");
+                _status(_useBluetooth ? "Conexión Bluetooth interrumpida · reintentando en 2 s…" : "Conexión USB interrumpida · reintentando en 1 s…");
                 DisposeAudio();
-                Thread.Sleep(1000);
+                Thread.Sleep(_useBluetooth ? 2000 : 1000);
             }
             finally
             {
                 _stream = null;
                 try { _client?.Close(); } catch { }
                 _client = null;
+                try { _bluetoothClient?.Close(); } catch { }
+                _bluetoothClient = null;
             }
         }
         DisposeAudio();
@@ -101,7 +131,7 @@ internal sealed class UsbAudioReceiver : IDisposable
                 case ProtocolV1.Config:
                     var next = ProtocolV1.DecodeConfig(frame.Payload);
                     if (next.SessionId != _sessionId) throw new InvalidDataException("CONFIG no coincide con el sessionId autenticado.");
-                    if (next.Transport != 1) throw new InvalidDataException("El teléfono anunció un transporte distinto de USB.");
+                    if (next.Transport != (_useBluetooth ? 2 : 1)) throw new InvalidDataException("El teléfono anunció un transporte distinto del seleccionado.");
                     if (_audioBuffer is not null)
                     {
                         _status("CONFIG duplicado · se conserva el formato activo.");
@@ -242,7 +272,7 @@ internal sealed class UsbAudioReceiver : IDisposable
             if (frame.Type == ProtocolV1.Challenge) challengeFrame = frame;
         }
         var challenge = ProtocolV1.DecodeChallenge(challengeFrame.Payload);
-        if (challenge.Transport != 1) throw new InvalidDataException("El teléfono no identificó esta sesión como USB.");
+        if (challenge.Transport != (_useBluetooth ? 2 : 1)) throw new InvalidDataException("El teléfono no identificó el transporte seleccionado.");
         byte[] proof = ProtocolV1.CreateAuthProof(_pin, challenge.Salt, challenge.Iterations, challenge.Nonce, out byte[] key);
         try
         {
@@ -365,6 +395,7 @@ internal sealed class UsbAudioReceiver : IDisposable
         if (stream is null || _sessionId == 0)
         {
             try { _client?.Close(); } catch { }
+            try { _bluetoothClient?.Close(); } catch { }
             return;
         }
         try { WriteFrame(stream, ProtocolV1.Stop); }
@@ -381,7 +412,8 @@ internal sealed class UsbAudioReceiver : IDisposable
     {
         RequestStop();
         try { _client?.Close(); } catch { }
-        _client = null;
+        try { _bluetoothClient?.Close(); } catch { }
+        _client = null; _bluetoothClient = null;
         DisposeAudio();
     }
 }
