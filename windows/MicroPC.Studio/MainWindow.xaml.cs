@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using NAudio.Wave;
+using System.Text.RegularExpressions;
 
 namespace MicroPC.Studio;
 
@@ -10,11 +11,13 @@ public partial class MainWindow : Window
     private UsbAudioReceiver? _receiver;
     private int _selectedOutputDevice;
     private bool _loadingDevices;
+    private bool UseBluetooth => TransportBox.SelectedIndex == 1;
 
     public MainWindow()
     {
         InitializeComponent();
         LoadOutputDevices();
+        TransportBox_SelectionChanged(this, null!);
     }
 
     private void LoadOutputDevices()
@@ -47,6 +50,18 @@ public partial class MainWindow : Window
         _loadingDevices = false;
     }
 
+    private void TransportBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (BluetoothAddressBox is null) return;
+        bool bluetooth = UseBluetooth;
+        BluetoothAddressBox.IsEnabled = bluetooth && (ConnectButton?.IsEnabled ?? true);
+        ConnectionTitle.Text = bluetooth ? "Conexión Bluetooth Classic" : "Conexión USB mediante ADB";
+        ConnectionDetails.Text = bluetooth
+            ? "Empareja el teléfono con Windows e introduce la MAC Bluetooth del teléfono. El servicio SPP se resolverá mediante SDP."
+            : "Conecta el teléfono por USB, activa Depuración USB y abre MicroPC Studio en Android.";
+        if (ConnectButton is not null) ConnectButton.Content = bluetooth ? "CONECTAR BT" : "CONECTAR USB";
+    }
+
     private void OutputDeviceBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingDevices || OutputDeviceBox.SelectedItem is not ComboBoxItem item || item.Tag is not int index) return;
@@ -62,6 +77,19 @@ public partial class MainWindow : Window
             MessageBox.Show(this, "Introduce el PIN de 6 dígitos que muestra MicroPC Studio en Android.",
                 "PIN no válido", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
+        }
+
+        string? bluetoothAddress = null;
+        if (UseBluetooth)
+        {
+            string raw = Regex.Replace(BluetoothAddressBox.Text.Trim(), "[^0-9A-Fa-f]", "").ToUpperInvariant();
+            if (raw.Length != 12)
+            {
+                MessageBox.Show(this, "Introduce la MAC Bluetooth del teléfono en formato AA:BB:CC:DD:EE:FF.",
+                    "Dirección Bluetooth no válida", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            bluetoothAddress = string.Join(":", Enumerable.Range(0, 6).Select(i => raw.Substring(i * 2, 2)));
         }
 
         if (_selectedOutputDevice < 0)
@@ -95,7 +123,7 @@ public partial class MainWindow : Window
                 DroppedText.Text = dropped.ToString();
                 LossText.Text = lost.ToString();
                 LatencyText.Text = latency >= 0 ? $"{latency:0} ms*" : "Calculando…";
-            }));
+            }), UseBluetooth, bluetoothAddress);
         _receiver = receiver;
 
         try
@@ -135,6 +163,8 @@ public partial class MainWindow : Window
         ConnectButton.IsEnabled = !connecting;
         DisconnectButton.IsEnabled = connecting;
         PinBox.IsEnabled = !connecting;
+        TransportBox.IsEnabled = !connecting;
+        BluetoothAddressBox.IsEnabled = !connecting && UseBluetooth;
         OutputDeviceBox.IsEnabled = !connecting;
         if (!connecting)
         {
