@@ -56,8 +56,9 @@ internal sealed class UsbAudioReceiver : IDisposable
                     if (string.IsNullOrWhiteSpace(_bluetoothAddress))
                         throw new ArgumentException("Introduce la dirección Bluetooth MAC del teléfono.");
                     _status("Buscando servicio SPP mediante SDP…");
-                    _bluetoothClient = new BluetoothClient();
-                    _bluetoothClient.Connect(BluetoothAddress.Parse(_bluetoothAddress), BluetoothService.SerialPort);
+                    _bluetoothClient = new BluetoothClient { Authenticate = true, Encrypt = true };
+                    _bluetoothClient.ConnectAsync(BluetoothAddress.Parse(_bluetoothAddress), BluetoothService.SerialPort)
+                        .WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
                     stream = _bluetoothClient.GetStream();
                     _status("Servicio RFCOMM encontrado · conectando…");
                 }
