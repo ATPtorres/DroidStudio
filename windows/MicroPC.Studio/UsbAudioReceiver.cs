@@ -400,7 +400,7 @@ internal sealed class UsbAudioReceiver : IDisposable
     internal void RequestStop()
     {
         _stopRequested = true;
-        NetworkStream? stream = _stream;
+        Stream? stream = _stream;
         if (stream is null || _sessionId == 0)
         {
             try { _client?.Close(); } catch { }
@@ -408,7 +408,7 @@ internal sealed class UsbAudioReceiver : IDisposable
             return;
         }
         try { WriteFrame(stream, ProtocolV1.Stop); }
-        catch { try { _client?.Close(); } catch { } }
+        catch { try { _client?.Close(); } catch { } try { _bluetoothClient?.Close(); } catch { } }
     }
 
     private void DisposeAudio()
