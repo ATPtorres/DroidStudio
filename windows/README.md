@@ -10,6 +10,8 @@ Aplicación de escritorio Windows x64 que recibe audio de la app Android MicroPC
 - Framing binario v1: magic MP, versión, tipo, flags, secuencia y longitud little-endian.
 - Handshake HELLO → CHALLENGE → AUTH → AUTH_OK con PBKDF2-HMAC-SHA256 y verificación HMAC en tiempo constante.
 - Transporte USB TCP por 127.0.0.1:47110 y configuración automática de adb reverse.
+- Transporte Bluetooth Classic RFCOMM/SPP mediante 32feet.NET (`InTheHand.Net.Bluetooth`), conexión por UUID estándar SPP y resolución del canal mediante SDP (sin canal fijo).
+- Selector de transporte en la interfaz y campo para la MAC Bluetooth del teléfono; el mismo handshake, autenticación, control, decodificación y motor de salida se reutiliza para USB y Bluetooth.
 - Negociación START / CONFIG, incluyendo CONFIG no solicitado y duplicado idempotente.
 - Recepción de AUDIO PCM16, conversión PCM24 a PCM16 y decodificación IMA ADPCM.
 - Respuesta a PING y lectura de STATS.
@@ -30,12 +32,12 @@ Aplicación de escritorio Windows x64 que recibe audio de la app Android MicroPC
 - Compilación y ejecución en Windows 11 real mediante CI.
 - Prueba física USB con teléfono Android y PIN real.
 - Latencia acústica, estabilidad prolongada y selección de dispositivos en distintas configuraciones de Windows.
-- Bluetooth RFCOMM con descubrimiento SDP real.
+- Prueba física Bluetooth RFCOMM entre Windows 11 y el teléfono Android (el código de conexión SDP está incorporado, pero aún no se ha validado con hardware real).
 - Instalador firmado y empaquetado de distribución.
 
 No se afirma que el micrófono virtual esté instalado automáticamente. Para que otras aplicaciones reciban el audio, instala VB-Audio Virtual Cable por separado, selecciona CABLE Input como salida en MicroPC Studio y CABLE Output como micrófono en FL Studio, OBS, Discord o CapCut.
 
-## Requisitos para la conexión USB
+## Requisitos para la conexión Bluetooth Classic\n\n1. Windows 11 x64 con adaptador Bluetooth Classic compatible y encendido.\n2. Empareja el Infinix con Windows desde Configuración → Bluetooth y dispositivos.\n3. En MicroPC Studio Android, pulsa CONECTAR POR BLUETOOTH y selecciona este PC; deja la app en espera mostrando el PIN.\n4. En la interfaz Windows, selecciona Bluetooth e introduce la MAC del teléfono (separadores `:` o `-` permitidos).\n5. Introduce el PIN mostrado por Android y pulsa CONECTAR BT. El cliente solicita el servicio SPP estándar por UUID; la biblioteca realiza la resolución SDP y usa el canal RFCOMM anunciado por el teléfono. No introduzcas ni adivines un canal.\n6. Selecciona `CABLE Input` de VB-Audio Virtual Cable para exponer el audio a otras aplicaciones.\n\nSi falla, verifica primero que el emparejamiento de Windows siga activo, que Android esté esperando conexiones Bluetooth y que la MAC corresponda al teléfono. Bluetooth puede ofrecer más latencia y menor estabilidad que USB.\n\n**Estado:** implementación de software incorporada; la conexión real, el audio sostenido y la reconexión todavía requieren prueba en Windows 11 con el teléfono físico.\n\n## Requisitos para la conexión USB
 
 1. Windows 10/11 x64.
 2. .NET 10 Runtime si ejecutas una compilación dependiente del framework; el artefacto CI se publica self-contained.
