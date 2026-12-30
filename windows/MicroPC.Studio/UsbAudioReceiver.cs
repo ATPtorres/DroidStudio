@@ -105,6 +105,13 @@ internal sealed class UsbAudioReceiver : IDisposable
                 DisposeAudio();
                 Thread.Sleep(_useBluetooth ? 2000 : 1000);
             }
+            catch (Exception ex) when (_useBluetooth && ex is not InvalidDataException && ex is not UnauthorizedAccessException && ex is not ArgumentException)
+            {
+                if (_stopRequested) break;
+                _status("Bluetooth no disponible o servicio SPP desconectado · reintentando en 2 s…");
+                DisposeAudio();
+                Thread.Sleep(2000);
+            }
             finally
             {
                 _stream = null;
@@ -118,7 +125,7 @@ internal sealed class UsbAudioReceiver : IDisposable
         _status("Desconectado.");
     }
 
-    private void ReceiveSession(NetworkStream stream)
+    private void ReceiveSession(Stream stream)
     {
         var timer = Stopwatch.StartNew();
         long lastPing = 0;
